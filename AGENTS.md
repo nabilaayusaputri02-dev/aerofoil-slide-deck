@@ -11,9 +11,10 @@
 3. Sim instances (`hero`, `tunnel`, `aoaSim`), mapped to slide indices in `SIMS`. Only the active slide's sim animates.
 4. Slide 4 controls (`setAoA`) and C<sub>L</sub>-α chart.
 5. Slide 3 anatomy SVG generated from NACA 2412 equations; `PARTS` holds the term copy; hotspots and term buttons share `data-part`.
-6. Deck navigation (`go(i)`), keyboard (ignored while a range input is focused so arrows move the slider), swipe, fullscreen, URL hash.
+6. Deck navigation (`go(i)`, dots + progress bar), keyboard (ignored while a range input is focused so arrows move the slider), swipe, fullscreen, URL hash.
 
 ## Conventions
-- All user-facing copy is Indonesian; keep technical aviation terms in English (Leading Edge, Chord Line, Stall…).
+- All user-facing copy is in technical English (switched from Indonesian at the user's request). Title subtitle: "How Wing Shape Creates Lift".
+- No NACA labels in visible copy (the NACA 2412 equations still drive the slide 3 SVG internally), and no slide-count text (no "SLIDE 05" stat, no "SLIDE n / N" counter; nav uses dots only).
 - Keep the file self-contained (no local assets, no bundler).
 - The attached source PDF is not published (training material); it is only cited on slide 5.
