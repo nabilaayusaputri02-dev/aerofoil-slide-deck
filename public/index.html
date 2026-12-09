@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AEROFOIL — Sains di Balik Daya Angkat Pesawat</title>
+<meta name="description" content="Presentasi interaktif tentang aerofoil, anatomi sayap, angle of attack, stall, prinsip Bernoulli dan Hukum III Newton." />
+<meta name="theme-color" content="#0A192F" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230A192F'/%3E%3Cpath d='M8 36 C16 20 40 18 56 34 C40 34 20 38 8 36Z' fill='none' stroke='%2338BDF8' stroke-width='4'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=IBM+Plex+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          navy: '#0A192F',
+          panel: '#112240',
+          beam: '#38BDF8',
+          ink: '#F8FAFC',
+          haze: '#8BA3C7',
+        },
+        fontFamily: {
+          display: ['"Chakra Petch"', 'sans-serif'],
+          body: ['"IBM Plex Sans"', 'sans-serif'],
+          mono: ['"JetBrains Mono"', 'monospace'],
+        },
+      },
+    },
+  };
+</script>
+<style>
+  :root { --navy:#0A192F; --panel:#112240; --beam:#38BDF8; --ink:#F8FAFC; --nav-h:76px; --top-h:64px; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; overflow: hidden; color: var(--ink);
+    font-family: 'IBM Plex Sans', sans-serif;
+    background-color: var(--navy);
+    background-image:
+      radial-gradient(ellipse at 50% 40%, rgba(56,189,248,0.10), transparent 60%),
+      linear-gradient(rgba(56,189,248,0.075) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56,189,248,0.075) 1px, transparent 1px),
+      linear-gradient(rgba(56,189,248,0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56,189,248,0.035) 1px, transparent 1px);
+    background-size: 100% 100%, 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+    background-position: center, -1px -1px, -1px -1px, -1px -1px, -1px -1px;
+  }
+  /* vignette + scanlines */
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 1;
+    background: radial-gradient(ellipse at center, transparent 55%, rgba(2,8,20,0.75) 100%);
+  }
+  body::after {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 60;
+    background: repeating-linear-gradient(0deg, rgba(255,255,255,0.018) 0 1px, transparent 1px 3px);
+    mix-blend-mode: overlay;
+  }
+
+  /* HUD card with corner brackets */
+  .hud-card {
+    position: relative;
+    background: linear-gradient(180deg, rgba(17,34,64,0.92), rgba(17,34,64,0.78));
+    border: 1px solid rgba(56,189,248,0.22);
+    border-radius: 6px;
+    box-shadow: 0 0 0 1px rgba(10,25,47,0.6) inset, 0 20px 50px -20px rgba(0,0,0,0.6);
+    backdrop-filter: blur(4px);
+  }
+  .hud-card::before {
+    content: ""; position: absolute; inset: -1px; pointer-events: none; border-radius: 6px;
+    background:
+      linear-gradient(var(--beam), var(--beam)) top left / 16px 2px,
+      linear-gradient(var(--beam), var(--beam)) top left / 2px 16px,
+      linear-gradient(var(--beam), var(--beam)) top right / 16px 2px,
+      linear-gradient(var(--beam), var(--beam)) top right / 2px 16px,
+      linear-gradient(var(--beam), var(--beam)) bottom left / 16px 2px,
+      linear-gradient(var(--beam), var(--beam)) bottom left / 2px 16px,
+      linear-gradient(var(--beam), var(--beam)) bottom right / 16px 2px,
+      linear-gradient(var(--beam), var(--beam)) bottom right / 2px 16px;
+    background-repeat: no-repeat;
+    opacity: .9;
+  }
+  .glow-text { text-shadow: 0 0 18px rgba(56,189,248,0.55), 0 0 2px rgba(56,189,248,0.8); }
+  .eyebrow { font-family: 'JetBrains Mono', monospace; letter-spacing: .22em; text-transform: uppercase; font-size: .72rem; color: var(--beam); }
+
+  /* Slides */
+  #deck { position: fixed; left: 0; right: 0; top: var(--top-h); bottom: var(--nav-h); z-index: 10; }
+  .slide {
+    position: absolute; inset: 0; opacity: 0; visibility: hidden;
+    transform: translateX(60px) scale(.985);
+    transition: opacity .7s cubic-bezier(.2,.7,.2,1), transform .7s cubic-bezier(.2,.7,.2,1), visibility 0s linear .7s;
+  }
+  .slide.is-before { transform: translateX(-60px) scale(.985); }
+  .slide.active {
+    opacity: 1; visibility: visible; transform: none;
+    transition: opacity .7s cubic-bezier(.2,.7,.2,1), transform .7s cubic-bezier(.2,.7,.2,1), visibility 0s;
+  }
+  .slide-scroll { height: 100%; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-color: rgba(56,189,248,.3) transparent; }
+  .slide [data-reveal] { opacity: 0; transform: translateY(18px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1); transition-delay: 0s; }
+  .slide.active [data-reveal] { opacity: 1; transform: none; transition-delay: var(--d, .1s); }
+
+  /* Buttons */
+  .btn-hud {
+    font-family: 'Chakra Petch', sans-serif; letter-spacing: .12em; text-transform: uppercase;
+    border: 1px solid rgba(56,189,248,.45); color: var(--ink);
+    background: linear-gradient(180deg, rgba(56,189,248,.14), rgba(56,189,248,.04));
+    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+    transition: background .25s, box-shadow .25s, transform .15s, color .25s;
+  }
+  .btn-hud:hover:not(:disabled) { background: rgba(56,189,248,.28); box-shadow: 0 0 22px rgba(56,189,248,.35); }
+  .btn-hud:active:not(:disabled) { transform: translateY(1px); }
+  .btn-hud:disabled { opacity: .3; cursor: not-allowed; }
+  .btn-primary { background: var(--beam); color: var(--navy); border-color: var(--beam); font-weight: 700; }
+  .btn-primary:hover { background: #7dd3fc !important; box-shadow: 0 0 34px rgba(56,189,248,.6) !important; }
+  :focus-visible { outline: 2px solid var(--beam); outline-offset: 3px; }
+
+  /* Radar */
+  .radar { position: absolute; border-radius: 50%; border: 1px solid rgba(56,189,248,.25);
+    background: repeating-radial-gradient(circle, transparent 0 59px, rgba(56,189,248,.18) 59px 60px); }
+  .radar::after { content: ""; position: absolute; inset: 0; border-radius: 50%;
+    background: conic-gradient(from 0deg, rgba(56,189,248,.35), transparent 50deg, transparent 360deg);
+    animation: sweep 5s linear infinite; }
+  @keyframes sweep { to { transform: rotate(360deg); } }
+  .blink { animation: blink 1.4s steps(2, start) infinite; }
+  @keyframes blink { to { visibility: hidden; } }
+
+  /* Anatomy SVG */
+  .hotspot { cursor: pointer; }
+  .hotspot .ring { fill: rgba(56,189,248,.12); stroke: var(--beam); stroke-width: 2; transition: all .25s; transform-box: fill-box; transform-origin: center; }
+  .hotspot .core { fill: var(--beam); transition: all .25s; }
+  .hotspot .pulse { fill: none; stroke: var(--beam); stroke-width: 1.5; transform-box: fill-box; transform-origin: center; animation: pulse 2.2s ease-out infinite; }
+  @keyframes pulse { 0% { transform: scale(.6); opacity: .9; } 100% { transform: scale(2.4); opacity: 0; } }
+  .hotspot .label { font-family: 'Chakra Petch', sans-serif; font-size: 17px; fill: #8BA3C7; letter-spacing: .06em; transition: fill .25s; }
+  .hotspot .leader { stroke: rgba(56,189,248,.35); stroke-width: 1; stroke-dasharray: 3 3; transition: stroke .25s; }
+  .hotspot.on .ring { fill: rgba(56,189,248,.35); stroke: #fff; filter: url(#glow); transform: scale(1.35); }
+  .hotspot.on .core { fill: #fff; }
+  .hotspot.on .label { fill: #F8FAFC; filter: url(#glow); }
+  .hotspot.on .leader { stroke: var(--beam); stroke-dasharray: none; }
+  .geo { transition: stroke .3s, stroke-width .3s, opacity .3s, filter .3s; }
+  .geo.on { stroke: #fff !important; stroke-width: 4 !important; opacity: 1 !important; filter: url(#glow); }
+  .term-btn.on { background: rgba(56,189,248,.16); border-color: var(--beam); color: #fff; }
+
+  /* Range slider */
+  input[type=range].aoa { -webkit-appearance: none; appearance: none; width: 100%; height: 34px; background: transparent; cursor: pointer; }
+  input[type=range].aoa::-webkit-slider-runnable-track { height: 6px; border-radius: 3px;
+    background: linear-gradient(90deg, #38BDF8 0%, #38BDF8 58%, #F59E0B 70%, #F43F5E 100%); box-shadow: 0 0 12px rgba(56,189,248,.35); }
+  input[type=range].aoa::-moz-range-track { height: 6px; border-radius: 3px;
+    background: linear-gradient(90deg, #38BDF8 0%, #38BDF8 58%, #F59E0B 70%, #F43F5E 100%); }
+  input[type=range].aoa::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -10px; border-radius: 4px; transform: rotate(45deg);
+    background: #0A192F; border: 2px solid #F8FAFC; box-shadow: 0 0 0 4px rgba(56,189,248,.25), 0 0 18px rgba(56,189,248,.7); }
+  input[type=range].aoa::-moz-range-thumb { width: 22px; height: 22px; border-radius: 4px; transform: rotate(45deg);
+    background: #0A192F; border: 2px solid #F8FAFC; box-shadow: 0 0 0 4px rgba(56,189,248,.25), 0 0 18px rgba(56,189,248,.7); }
+
+  .stall-flash { animation: stallflash .8s ease-in-out infinite alternate; }
+  @keyframes stallflash { from { box-shadow: 0 0 0 0 rgba(244,63,94,.0); } to { box-shadow: 0 0 28px 2px rgba(244,63,94,.55); } }
+
+  /* Newton / Bernoulli mini animations */
+  .dash-flow { stroke-dasharray: 8 10; animation: dash 1.1s linear infinite; }
+  .dash-flow.fast { animation-duration: .55s; }
+  @keyframes dash { to { stroke-dashoffset: -36; } }
+  .float-up { animation: floatup 2.4s ease-in-out infinite; }
+  @keyframes floatup { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+
+  .tick-row { background-image: repeating-linear-gradient(90deg, rgba(56,189,248,.5) 0 1px, transparent 1px 10px); }
+
+  @media (max-width: 640px) { :root { --nav-h: 68px; --top-h: 56px; } }
+  @media (prefers-reduced-motion: reduce) {
+    .slide, .slide [data-reveal] { transition-duration: .01s !important; }
+    .radar::after, .pulse, .dash-flow, .float-up { animation: none !important; }
+  }
+</style>
+</head>
+<body class="font-body antialiased">
+
+<!-- ============ TOP BAR ============ -->
+<header class="fixed top-0 inset-x-0 z-30 h-[var(--top-h)] border-b border-beam/20 bg-navy/80 backdrop-blur">
+  <div class="absolute top-0 left-0 h-[3px] w-full bg-beam/10">
+    <div id="progress" class="h-full bg-beam shadow-[0_0_14px_#38BDF8] transition-[width] duration-700 ease-out" style="width:20%"></div>
+  </div>
+  <div class="h-full max-w-[1500px] mx-auto px-4 sm:px-8 flex items-center justify-between gap-4">
+    <div class="flex items-center gap-3 min-w-0">
+      <svg viewBox="0 0 40 24" class="w-9 h-6 shrink-0" aria-hidden="true"><path d="M2 14 C8 4 26 3 38 12 C26 13 12 16 2 14Z" fill="none" stroke="#38BDF8" stroke-width="2"/><line x1="2" y1="14" x2="38" y2="12" stroke="#38BDF8" stroke-width="1" stroke-dasharray="2 2" opacity=".6"/></svg>
+      <div class="min-w-0">
+        <div class="font-display font-bold tracking-[.2em] text-sm sm:text-base leading-none">AEROFOIL</div>
+        <div id="slideTitle" class="font-mono text-[10px] sm:text-[11px] text-beam tracking-[.18em] uppercase truncate mt-1">01 · Judul</div>
+      </div>
+    </div>
+    <div class="flex items-center gap-3 sm:gap-6 font-mono text-[11px] text-haze">
+      <span class="hidden md:inline-flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>SYS ONLINE</span>
+      <span class="hidden lg:inline">← → NAVIGASI · F LAYAR PENUH</span>
+      <button id="fsBtn" class="btn-hud px-3 py-1.5 text-[11px]" aria-label="Layar penuh">⛶ <span class="hidden sm:inline">Fullscreen</span></button>
+    </div>
+  </div>
+</header>
+
+<!-- ============ DECK ============ -->
+<main id="deck" aria-live="polite">
+
+  <!-- ===== SLIDE 1 : TITLE ===== -->
+  <section class="slide" data-title="Judul" aria-label="Slide 1: Judul">
+    <div class="absolute inset-0 pointer-events-none">
+      <canvas id="heroTrail" class="absolute inset-0 w-full h-full opacity-70"></canvas>
+      <canvas id="heroOver" class="absolute inset-0 w-full h-full"></canvas>
+      <div class="absolute inset-0 bg-gradient-to-r from-navy via-navy/85 to-transparent lg:via-navy/60"></div>
+      <div class="radar hidden lg:block w-[360px] h-[360px] right-[6%] bottom-[-120px] opacity-40"></div>
+    </div>
+    <div class="slide-scroll relative">
+      <div class="min-h-full max-w-[1500px] mx-auto px-5 sm:px-10 lg:px-16 py-10 flex flex-col justify-center">
+        <div class="max-w-3xl">
+          <div data-reveal style="--d:.05s" class="eyebrow flex items-center gap-3 mb-6"><span class="w-10 h-px bg-beam"></span>Modul 3.3 · Aerodinamika Dasar</div>
+          <h1 data-reveal style="--d:.15s" class="font-display font-bold leading-[.95] tracking-tight">
+            <span class="block text-6xl sm:text-8xl lg:text-[9rem] glow-text text-beam">AEROFOIL</span>
+            <span class="block mt-4 text-2xl sm:text-4xl lg:text-5xl text-ink">Sains di Balik Daya Angkat Pesawat</span>
+          </h1>
+          <p data-reveal style="--d:.3s" class="mt-6 text-base sm:text-lg text-haze max-w-xl leading-relaxed">
+            Bagaimana sepotong sayap berbobot puluhan ton bisa “mengapung” di udara? Kita bedah bentuk aerofoil, aliran udara di sekitarnya, sudut serang, hingga kondisi <em class="text-ink not-italic font-medium">stall</em> — lengkap dengan simulasi wind tunnel real-time.
+          </p>
+          <div data-reveal style="--d:.45s" class="mt-10 flex flex-wrap items-center gap-4">
+            <button data-goto="1" class="btn-hud btn-primary px-8 py-4 text-sm sm:text-base">▶ Mulai Presentasi</button>
+            <span class="font-mono text-xs text-haze">atau tekan <kbd class="px-1.5 py-0.5 border border-beam/40 rounded text-beam">→</kbd></span>
+          </div>
+          <div data-reveal style="--d:.6s" class="mt-14 grid grid-cols-3 gap-3 sm:gap-6 max-w-xl font-mono">
+            <div class="border-l-2 border-beam/60 pl-3"><div class="text-[10px] text-haze tracking-widest">TOPIK</div><div class="text-sm sm:text-base text-ink mt-1">Lift &amp; AoA</div></div>
+            <div class="border-l-2 border-beam/60 pl-3"><div class="text-[10px] text-haze tracking-widest">SLIDE</div><div class="text-sm sm:text-base text-ink mt-1">05</div></div>
+            <div class="border-l-2 border-beam/60 pl-3"><div class="text-[10px] text-haze tracking-widest">LISENSI</div><div class="text-sm sm:text-base text-ink mt-1">A1.3 / A1.4</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== SLIDE 2 : CONCEPT + WIND TUNNEL ===== -->
+  <section class="slide" data-title="Konsep Dasar" aria-label="Slide 2: Konsep Dasar">
+    <div class="slide-scroll">
+      <div class="min-h-full max-w-[1500px] mx-auto px-5 sm:px-10 py-6 lg:py-8 grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-6 lg:gap-8 lg:h-full">
+        <div class="flex flex-col justify-center gap-5">
+          <div data-reveal style="--d:.05s" class="eyebrow">02 · Konsep Dasar</div>
+          <h2 data-reveal style="--d:.12s" class="font-display font-bold text-3xl sm:text-5xl leading-tight">Apa itu <span class="text-beam glow-text">Aerofoil?</span></h2>
+          <p data-reveal style="--d:.2s" class="text-haze leading-relaxed text-base sm:text-lg">
+            <strong class="text-ink font-semibold">Aerofoil</strong> adalah bentuk klasik penampang melintang (<em>cross-section</em>) sayap. Umumnya permukaan atasnya melengkung (<em>cambered</em>) dan permukaan bawahnya datar atau hampir datar — dirancang untuk menghasilkan gaya angkat sebesar mungkin dengan hambatan sekecil mungkin.
+          </p>
+          <div data-reveal style="--d:.3s" class="grid sm:grid-cols-2 gap-3">
+            <div class="hud-card p-4">
+              <div class="font-mono text-[11px] text-beam tracking-widest">CAMBERED</div>
+              <p class="text-sm text-haze mt-1.5">Lengkung atas lebih besar daripada bawah. Menghasilkan lift bahkan pada sudut 0°.</p>
+            </div>
+            <div class="hud-card p-4">
+              <div class="font-mono text-[11px] text-beam tracking-widest">SIMETRIS</div>
+              <p class="text-sm text-haze mt-1.5">Camber atas = bawah. Umum pada sirip ekor &amp; pesawat aerobatik.</p>
+            </div>
+          </div>
+          <ul data-reveal style="--d:.4s" class="space-y-2.5 text-sm sm:text-base">
+            <li class="flex gap-3"><span class="text-beam font-mono">01</span><span>Udara di <b class="text-beam">atas</b> sayap dipercepat → tekanan statis <b>turun</b>.</span></li>
+            <li class="flex gap-3"><span class="text-beam font-mono">02</span><span>Udara di <b class="text-sky-300">bawah</b> lebih lambat → tekanan relatif <b>lebih tinggi</b>.</span></li>
+            <li class="flex gap-3"><span class="text-beam font-mono">03</span><span>Selisih tekanan inilah yang mendorong sayap ke atas: <b class="text-ink">LIFT</b>.</span></li>
+          </ul>
+        </div>
+
+        <div data-reveal style="--d:.2s" class="hud-card flex flex-col min-h-[380px] sm:min-h-[460px] lg:min-h-0 overflow-hidden">
+          <div class="flex items-center justify-between px-4 py-3 border-b border-beam/15 font-mono text-[11px]">
+            <span class="text-beam tracking-widest flex items-center gap-2"><span class="w-1.5 h-1.5 bg-rose-500 rounded-full blink"></span>WIND TUNNEL · LIVE</span>
+            <span class="text-haze">α = 4.0° · NACA-type · Re ∞</span>
+          </div>
+          <div class="relative flex-1 min-h-[260px]">
+            <canvas id="tunnelTrail" class="absolute inset-0 w-full h-full"></canvas>
+            <canvas id="tunnelOver" class="absolute inset-0 w-full h-full"></canvas>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 border-t border-beam/15 font-mono text-[11px] divide-x divide-beam/10">
+            <div class="px-4 py-3"><div class="text-haze">V ATAS</div><div id="vUp" class="text-beam text-lg font-bold">—</div></div>
+            <div class="px-4 py-3"><div class="text-haze">V BAWAH</div><div id="vLo" class="text-sky-300 text-lg font-bold">—</div></div>
+            <div class="px-4 py-3"><div class="text-haze">Cp ATAS</div><div id="cpUp" class="text-ink text-lg font-bold">—</div></div>
+            <div class="px-4 py-3 flex items-center gap-2">
+              <div class="flex-1">
+                <div class="text-haze mb-1">KECEPATAN</div>
+                <div class="h-2 rounded-sm" style="background:linear-gradient(90deg,#1D4ED8,#0EA5E9,#38BDF8,#7DD3FC,#E0F2FE)"></div>
+                <div class="flex justify-between text-[9px] text-haze mt-0.5"><span>lambat</span><span>cepat</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== SLIDE 3 : ANATOMY ===== -->
+  <section class="slide" data-title="Anatomi Aerofoil" aria-label="Slide 3: Anatomi Aerofoil">
+    <div class="slide-scroll">
+      <div class="min-h-full max-w-[1500px] mx-auto px-5 sm:px-10 py-6 lg:py-8 flex flex-col gap-5 lg:h-full">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <div data-reveal style="--d:.05s" class="eyebrow">03 · Anatomi</div>
+            <h2 data-reveal style="--d:.12s" class="font-display font-bold text-3xl sm:text-5xl mt-2">Anatomi <span class="text-beam glow-text">Aerofoil</span></h2>
+          </div>
+          <p data-reveal style="--d:.2s" class="font-mono text-xs text-haze max-w-sm">Arahkan kursor (atau ketuk) titik bercahaya untuk melihat penjelasan tiap bagian.</p>
+        </div>
+
+        <div class="grid lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)] gap-5 flex-1 min-h-0">
+          <div data-reveal style="--d:.2s" class="hud-card p-3 sm:p-5 flex flex-col">
+            <div class="flex justify-between font-mono text-[10px] sm:text-[11px] text-haze px-1">
+              <span>PROFIL: <span class="text-beam">NACA 2412</span></span>
+              <span>SKALA: 1 CHORD = 100%</span>
+            </div>
+            <div class="flex-1 flex items-center">
+              <svg id="anatomySvg" viewBox="0 0 1000 380" class="w-full h-auto" role="img" aria-label="Diagram anatomi aerofoil"></svg>
+            </div>
+            <div class="h-2 tick-row opacity-40 mx-[9%]"></div>
+            <div class="flex justify-between font-mono text-[10px] text-haze mx-[9%] mt-1"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
+          </div>
+
+          <div class="flex flex-col gap-4">
+            <div data-reveal style="--d:.3s" class="hud-card p-5 min-h-[200px]">
+              <div class="font-mono text-[11px] text-beam tracking-widest" id="infoTag">BAGIAN · 01</div>
+              <h3 id="infoTitle" class="font-display text-2xl font-bold mt-2">Leading Edge</h3>
+              <p id="infoText" class="text-haze mt-3 leading-relaxed text-sm sm:text-[15px]"></p>
+            </div>
+            <div data-reveal style="--d:.38s" id="termList" class="grid grid-cols-2 gap-2"></div>
+            <div data-reveal style="--d:.46s" class="hud-card p-4 font-mono text-[11px]">
+              <div class="text-haze mb-2">DEKODE NACA 2412</div>
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="border border-beam/25 rounded p-2"><div class="text-beam text-xl font-bold">2</div><div class="text-haze text-[10px]">camber 2%</div></div>
+                <div class="border border-beam/25 rounded p-2"><div class="text-beam text-xl font-bold">4</div><div class="text-haze text-[10px]">posisi 40%</div></div>
+                <div class="border border-beam/25 rounded p-2"><div class="text-beam text-xl font-bold">12</div><div class="text-haze text-[10px]">tebal 12%</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== SLIDE 4 : AOA SIM ===== -->
+  <section class="slide" data-title="Angle of Attack & Stall" aria-label="Slide 4: Simulasi Angle of Attack dan Stall">
+    <div class="slide-scroll">
+      <div class="min-h-full max-w-[1500px] mx-auto px-5 sm:px-10 py-6 lg:py-8 flex flex-col gap-5 lg:h-full">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <div data-reveal style="--d:.05s" class="eyebrow">04 · Simulasi Interaktif</div>
+            <h2 data-reveal style="--d:.12s" class="font-display font-bold text-3xl sm:text-5xl mt-2">Angle of Attack <span class="text-haze font-normal">&amp;</span> <span class="text-rose-400">Stall</span></h2>
+          </div>
+          <p data-reveal style="--d:.2s" class="text-sm text-haze max-w-md">Sudut serang (α) adalah sudut antara <b class="text-ink">chord line</b> dan <b class="text-ink">aliran udara relatif</b>. Naikkan α — lift bertambah, sampai aliran tak sanggup lagi menempel di permukaan atas.</p>
+        </div>
+
+        <div class="grid lg:grid-cols-[minmax(0,8fr)_minmax(300px,4fr)] gap-5 flex-1 min-h-0">
+          <div data-reveal style="--d:.2s" id="simCard" class="hud-card flex flex-col overflow-hidden min-h-[340px] sm:min-h-[440px] lg:min-h-0 transition-shadow">
+            <div class="flex items-center justify-between px-4 py-3 border-b border-beam/15 font-mono text-[11px]">
+              <span class="text-beam tracking-widest flex items-center gap-2"><span class="w-1.5 h-1.5 bg-rose-500 rounded-full blink"></span>AoA SIMULATOR</span>
+              <span id="statusBadge" class="px-2 py-0.5 rounded-sm border border-emerald-400/60 text-emerald-300">ALIRAN MENEMPEL</span>
+            </div>
+            <div class="relative flex-1 min-h-[260px]">
+              <canvas id="aoaTrail" class="absolute inset-0 w-full h-full"></canvas>
+              <canvas id="aoaOver" class="absolute inset-0 w-full h-full"></canvas>
+              <div id="stallBanner" class="absolute top-4 left-1/2 -translate-x-1/2 px-4 py-2 border border-rose-500 bg-rose-950/70 text-rose-300 font-display tracking-[.25em] text-sm sm:text-base opacity-0 transition-opacity duration-300 pointer-events-none">
+                ⚠ STALL <span class="blink">·</span> STALL
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-4">
+            <div data-reveal style="--d:.3s" class="hud-card p-5">
+              <div class="flex items-end justify-between">
+                <label for="aoa" class="font-mono text-[11px] text-haze tracking-widest">ANGLE OF ATTACK</label>
+                <div class="font-display text-4xl font-bold text-beam glow-text tabular-nums"><span id="aoaVal">5.0</span>°</div>
+              </div>
+              <input id="aoa" class="aoa mt-3" type="range" min="-4" max="22" step="0.5" value="5" aria-label="Angle of Attack dalam derajat" />
+              <div class="flex justify-between font-mono text-[10px] text-haze -mt-1"><span>-4°</span><span>0°</span><span class="text-amber-300">α kritis ≈15°</span><span>22°</span></div>
+              <div class="grid grid-cols-4 gap-2 mt-4">
+                <button class="preset btn-hud py-1.5 text-[11px]" data-a="0">0°</button>
+                <button class="preset btn-hud py-1.5 text-[11px]" data-a="8">8°</button>
+                <button class="preset btn-hud py-1.5 text-[11px]" data-a="15">15°</button>
+                <button class="preset btn-hud py-1.5 text-[11px]" data-a="20">20°</button>
+              </div>
+            </div>
+
+            <div data-reveal style="--d:.38s" class="hud-card p-4 grid grid-cols-3 gap-3 font-mono">
+              <div><div class="text-[10px] text-haze">C<sub>L</sub></div><div id="clVal" class="text-xl font-bold text-ink tabular-nums">—</div></div>
+              <div><div class="text-[10px] text-haze">C<sub>D</sub></div><div id="cdVal" class="text-xl font-bold text-ink tabular-nums">—</div></div>
+              <div><div class="text-[10px] text-haze">L/D</div><div id="ldVal" class="text-xl font-bold text-ink tabular-nums">—</div></div>
+            </div>
+
+            <div data-reveal style="--d:.46s" class="hud-card p-4">
+              <div class="flex justify-between font-mono text-[10px] text-haze mb-1"><span>KURVA C<sub>L</sub> – α</span><span>LIFT CURVE</span></div>
+              <canvas id="clChart" class="w-full h-[130px]"></canvas>
+            </div>
+
+            <p data-reveal style="--d:.54s" id="aoaNote" class="text-sm text-haze leading-relaxed"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== SLIDE 5 : CONCLUSION ===== -->
+  <section class="slide" data-title="Kesimpulan" aria-label="Slide 5: Kesimpulan">
+    <div class="slide-scroll">
+      <div class="min-h-full max-w-[1500px] mx-auto px-5 sm:px-10 py-6 lg:py-8 flex flex-col gap-5 justify-center">
+        <div>
+          <div data-reveal style="--d:.05s" class="eyebrow">05 · Kesimpulan</div>
+          <h2 data-reveal style="--d:.12s" class="font-display font-bold text-3xl sm:text-5xl mt-2">Dua Hukum, <span class="text-beam glow-text">Satu Gaya Angkat</span></h2>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-5">
+          <!-- Bernoulli -->
+          <article data-reveal style="--d:.2s" class="hud-card p-5 sm:p-6 flex flex-col">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-[11px] text-beam tracking-widest">PRINSIP BERNOULLI</span>
+              <span class="font-mono text-[10px] text-haze">Daniel Bernoulli · 1738</span>
+            </div>
+            <div class="font-mono text-xl sm:text-2xl text-ink mt-4 text-center py-3 border-y border-beam/15">P + ½ρv² = <span class="text-beam">konstan</span></div>
+            <svg viewBox="0 0 400 120" class="w-full mt-4" aria-hidden="true">
+              <path d="M40 78 C90 30 230 28 360 72 C240 78 120 86 40 78Z" fill="#0d1f3d" stroke="#38BDF8" stroke-width="2"/>
+              <path class="dash-flow fast" d="M0 36 C100 6 250 6 400 44" fill="none" stroke="#7DD3FC" stroke-width="2"/>
+              <path class="dash-flow fast" d="M0 52 C100 22 250 22 400 58" fill="none" stroke="#38BDF8" stroke-width="1.5" opacity=".7"/>
+              <path class="dash-flow" d="M0 98 C120 100 260 100 400 92" fill="none" stroke="#1D4ED8" stroke-width="2"/>
+              <text x="200" y="16" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#7DD3FC">v ↑  ·  P ↓</text>
+              <text x="200" y="117" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#8BA3C7">v ↓  ·  P ↑</text>
+            </svg>
+            <p class="text-haze text-sm sm:text-[15px] leading-relaxed mt-3">Pada aliran yang sama, energi total tetap. Udara yang dipercepat di atas sayap kehilangan tekanan statis, sementara udara di bawah tetap bertekanan lebih tinggi. Selisih tekanan × luas sayap = <b class="text-ink">gaya angkat</b>.</p>
+          </article>
+
+          <!-- Newton -->
+          <article data-reveal style="--d:.3s" class="hud-card p-5 sm:p-6 flex flex-col">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-[11px] text-beam tracking-widest">HUKUM III NEWTON</span>
+              <span class="font-mono text-[10px] text-haze">Aksi = −Reaksi</span>
+            </div>
+            <div class="font-mono text-xl sm:text-2xl text-ink mt-4 text-center py-3 border-y border-beam/15">F<sub>aksi</sub> = −F<sub>reaksi</sub></div>
+            <svg viewBox="0 0 400 120" class="w-full mt-4" aria-hidden="true">
+              <g transform="rotate(-8 200 60)">
+                <path d="M60 60 C110 30 240 30 340 58 C240 64 130 70 60 60Z" fill="#0d1f3d" stroke="#38BDF8" stroke-width="2"/>
+              </g>
+              <path class="dash-flow" d="M0 50 C120 40 260 70 400 110" fill="none" stroke="#38BDF8" stroke-width="1.5" opacity=".6"/>
+              <path class="dash-flow" d="M0 90 C140 90 260 95 400 120" fill="none" stroke="#38BDF8" stroke-width="1.5" opacity=".6"/>
+              <g class="float-up"><line x1="200" y1="44" x2="200" y2="8" stroke="#34D399" stroke-width="3"/><path d="M192 14 L200 2 L208 14Z" fill="#34D399"/><text x="212" y="18" font-family="JetBrains Mono" font-size="11" fill="#34D399">LIFT (reaksi)</text></g>
+              <line x1="330" y1="74" x2="356" y2="108" stroke="#F59E0B" stroke-width="3"/><path d="M348 108 L362 116 L360 100Z" fill="#F59E0B"/>
+              <text x="240" y="114" font-family="JetBrains Mono" font-size="11" fill="#F59E0B">downwash (aksi)</text>
+            </svg>
+            <p class="text-haze text-sm sm:text-[15px] leading-relaxed mt-3">Sayap membelokkan massa udara ke bawah (<em>downwash</em>). Karena setiap aksi memiliki reaksi yang sama besar dan berlawanan arah, udara balik mendorong sayap <b class="text-ink">ke atas</b>. Bernoulli &amp; Newton bukan teori yang bersaing — keduanya menjelaskan fenomena yang sama.</p>
+          </article>
+        </div>
+
+        <div data-reveal style="--d:.42s" class="hud-card p-5 grid lg:grid-cols-[auto_1fr] gap-5 items-center">
+          <div class="text-center lg:text-left lg:pr-6 lg:border-r border-beam/15">
+            <div class="font-mono text-[11px] text-haze tracking-widest">PERSAMAAN GAYA ANGKAT</div>
+            <div class="font-display text-3xl sm:text-4xl font-bold mt-1">L = ½ · <span class="text-beam">ρ</span> · <span class="text-beam">v²</span> · <span class="text-beam">S</span> · <span class="text-beam">C<sub>L</sub></span></div>
+            <div class="flex flex-wrap justify-center lg:justify-start gap-x-4 gap-y-1 mt-2 font-mono text-[11px] text-haze"><span>ρ densitas</span><span>v kecepatan</span><span>S luas sayap</span><span>C<sub>L</sub> koef. lift (∝ α)</span></div>
+          </div>
+          <div class="grid sm:grid-cols-3 gap-3 text-sm">
+            <div class="border border-beam/20 rounded p-3"><div class="font-mono text-[10px] text-beam tracking-widest">FLAPS &amp; SLATS</div><p class="text-haze mt-1">Menambah camber &amp; luas sayap saat lepas landas/mendarat agar lift cukup di kecepatan rendah.</p></div>
+            <div class="border border-beam/20 rounded p-3"><div class="font-mono text-[10px] text-beam tracking-widest">AoA &amp; STALL WARNING</div><p class="text-haze mt-1">Sensor sudut serang memicu <em>stick shaker</em> sebelum α kritis tercapai.</p></div>
+            <div class="border border-beam/20 rounded p-3"><div class="font-mono text-[10px] text-beam tracking-widest">WINGLETS</div><p class="text-haze mt-1">Mengurangi vortex ujung sayap &amp; induced drag → hemat bahan bakar.</p></div>
+          </div>
+        </div>
+
+        <div data-reveal style="--d:.52s" class="flex flex-wrap items-center justify-between gap-4">
+          <p class="font-mono text-[10px] text-haze">Sumber materi: Modul 3.3 Aerofoils (A1.3/A1.4), Politeknik Negeri Batam, 2024.</p>
+          <button data-goto="0" class="btn-hud px-6 py-3 text-xs">↺ Ulangi dari Awal</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ============ BOTTOM NAV ============ -->
+<nav class="fixed bottom-0 inset-x-0 z-30 h-[var(--nav-h)] border-t border-beam/20 bg-navy/85 backdrop-blur" aria-label="Navigasi slide">
+  <div class="h-full max-w-[1500px] mx-auto px-4 sm:px-8 flex items-center justify-between gap-3">
+    <button id="prevBtn" class="btn-hud px-4 sm:px-6 py-2.5 text-xs sm:text-sm" aria-label="Slide sebelumnya">◀ <span class="hidden sm:inline">Prev</span></button>
+    <div class="flex flex-col items-center gap-2">
+      <div id="dots" class="flex items-center gap-2"></div>
+      <div class="font-mono text-[11px] text-haze tracking-widest">SLIDE <span id="slideNum" class="text-beam font-bold">1</span> / <span id="slideTotal">5</span></div>
+    </div>
+    <button id="nextBtn" class="btn-hud btn-primary px-4 sm:px-6 py-2.5 text-xs sm:text-sm" aria-label="Slide berikutnya"><span class="hidden sm:inline">Next</span> ▶</button>
+  </div>
+</nav>
+
+<script>
+(() => {
+'use strict';
+
+/* =====================================================================
+   1. AERODYNAMICS CORE — Joukowski aerofoil, potential flow + Kutta
+   ===================================================================== */
+const TAU = Math.PI * 2;
+const MU_X = -0.09, MU_Y = 0.045;                  // circle centre in ζ-plane
+const RAD = Math.hypot(1 - MU_X, MU_Y);            // passes through ζ = 1 (trailing edge)
+const BETA = Math.atan2(MU_Y, 1 - MU_X);           // zero-lift angle offset
+const DEG = Math.PI / 180;
+const ALPHA_CRIT = 15;
+
+// Boundary of aerofoil in airfoil frame (z-plane)
+const BOUND = [];
+{
+  const N = 160;
+  for (let k = 0; k <= N; k++) {
+    const th = -BETA + TAU * k / N;
+    const zx0 = MU_X + RAD * Math.cos(th), zy0 = MU_Y + RAD * Math.sin(th);
+    const m2 = zx0 * zx0 + zy0 * zy0;
+    BOUND.push({ x: zx0 + zx0 / m2, y: zy0 - zy0 / m2 });
+  }
+}
+let LE_IDX = 0;
+BOUND.forEach((p, i) => { if (p.x < BOUND[LE_IDX].x) LE_IDX = i; });
+const TE = BOUND[0], LE = BOUND[LE_IDX];
+const UPPER = BOUND.slice(0, LE_IDX + 1).reverse(); // LE → TE, x increasing
+const CHORD = TE.x - LE.x;
+const MIDX = (TE.x + LE.x) / 2;
+
+function upperY(x) {
+  if (x <= UPPER[0].x) return UPPER[0].y;
+  for (let i = 1; i < UPPER.length; i++) {
+    if (UPPER[i].x >= x) {
+      const a = UPPER[i - 1], b = UPPER[i];
+      return a.y + (b.y - a.y) * (x - a.x) / ((b.x - a.x) || 1e-9);
+    }
+  }
+  return TE.y;
+}
+
+// inverse Joukowski: pick root outside the circle
+function toZeta(zx, zy) {
+  const wx = zx * zx - zy * zy - 4, wy = 2 * zx * zy;
+  const r = Math.hypot(wx, wy);
+  const sx = Math.sqrt(Math.max(0, (r + wx) / 2));
+  let sy = Math.sqrt(Math.max(0, (r - wx) / 2)); if (wy < 0) sy = -sy;
+  const ax = (zx + sx) / 2, ay = (zy + sy) / 2;
+  const bx = (zx - sx) / 2, by = (zy - sy) / 2;
+  const da = (ax - MU_X) ** 2 + (ay - MU_Y) ** 2;
+  const db = (bx - MU_X) ** 2 + (by - MU_Y) ** 2;
+  return da >= db ? [ax, ay, da] : [bx, by, db];
+}
+
+// physical velocity (airfoil frame) at ζ, freestream U=1 at angle α, circulation Γ
+function velAtZeta(qx, qy, ca, sa, gam) {
+  const dx = qx - MU_X, dy = qy - MU_Y, d2 = dx * dx + dy * dy;
+  const i2x = (dx * dx - dy * dy) / (d2 * d2), i2y = (-2 * dx * dy) / (d2 * d2);
+  const R2 = RAD * RAD;
+  const t2x = R2 * (ca * i2x - sa * i2y), t2y = R2 * (ca * i2y + sa * i2x);
+  const g = gam / TAU;
+  const fx = (ca - t2x) + g * (dy / d2);
+  const fy = (-sa - t2y) + g * (dx / d2);
+  const q2 = qx * qx + qy * qy, q4 = q2 * q2;
+  const jx = 1 - (qx * qx - qy * qy) / q4, jy = (2 * qx * qy) / q4;
+  const jd = Math.max(jx * jx + jy * jy, 2e-3);
+  const wx = (fx * jx + fy * jy) / jd, wy = (fy * jx - fx * jy) / jd;
+  let vx = wx, vy = -wy;
+  const sp = Math.hypot(vx, vy);
+  if (sp > 2.6) { vx *= 2.6 / sp; vy *= 2.6 / sp; }
+  return [vx, vy];
+}
+
+// Lift / drag model used for readouts (2D aerofoil, illustrative)
+function clLinear(a) { return 0.105 * (a + BETA / DEG); }
+function clOf(a) {
+  const a0 = 11, aC = ALPHA_CRIT;
+  if (a <= a0) return clLinear(a);
+  const c0 = clLinear(a0);
+  if (a <= aC) { const d = a - a0; return c0 + 0.105 * d - 0.105 * d * d / (2 * (aC - a0)); }
+  const cmax = c0 + 0.105 * (aC - a0) / 2;
+  return cmax - 0.6 * (1 - Math.exp(-(a - aC) / 2.4));
+}
+function severity(a) { return Math.min(1, Math.max(0, (a - 12.5) / 7.5)); }
+function cdOf(a) { return 0.0065 + 0.00032 * a * a + (a > ALPHA_CRIT ? 0.018 * (a - ALPHA_CRIT) : 0) + 0.02 * severity(a); }
+
+/* =====================================================================
+   2. FLOW SIMULATOR (particles with trails, two stacked canvases)
+   ===================================================================== */
+const SPEED_COLORS = ['#1D4ED8', '#2563EB', '#0EA5E9', '#38BDF8', '#7DD3FC', '#E0F2FE'];
+const TURB_COLORS = ['#F59E0B', '#FB923C', '#F43F5E'];
+
+class FlowSim {
+  constructor(trailCanvas, overCanvas, opts) {
+    this.tc = trailCanvas; this.oc = overCanvas;
+    this.tx = trailCanvas.getContext('2d'); this.ox = overCanvas.getContext('2d');
+    this.o = Object.assign({ alpha: 4, mode: 'basic', spacing: 0.15, cx: 0.5, cy: 0.52, zoom: 1, speed: 1.6, fade: 0.13, lineW: 1.5, interval: 0.2 }, opts);
+    this.particles = []; this.vortices = []; this.rows = [];
+    this.running = false; this.last = 0; this.vTimer = 0; this.vSide = 0;
+    this.setAlpha(this.o.alpha);
+    this.resize();
+    new ResizeObserver(() => this.resize()).observe(trailCanvas.parentElement);
+  }
+  setAlpha(a) {
+    this.alpha = a; const r = a * DEG;
+    this.ca = Math.cos(r); this.sa = Math.sin(r);
+    this.sev = this.o.mode === 'aoa' ? severity(a) : 0;
+    const factor = a > 11 ? clOf(a) / clLinear(a) : 1;
+    this.gam = 2 * TAU * RAD * Math.sin(r + BETA) * factor;   // Kutta: Γ = 4πUR sin(α+β)
+    // separation point moves forward as α grows past critical
+    this.xsep = TE.x - CHORD * (0.06 + 0.6 * this.sev);
+  }
+  resize() {
+    const p = this.tc.parentElement, w = p.clientWidth, h = p.clientHeight;
+    if (!w || !h) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    for (const c of [this.tc, this.oc]) { c.width = w * dpr; c.height = h * dpr; }
+    this.tx.setTransform(dpr, 0, 0, dpr, 0, 0); this.ox.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.w = w; this.h = h;
+    this.scale = Math.min(w / 6.4, h / 3.4) * this.o.zoom;
+    this.px0 = w * this.o.cx - MIDX * this.scale; this.py0 = h * this.o.cy;
+    this.xmin = -this.px0 / this.scale - 0.1; this.xmax = (w - this.px0) / this.scale + 0.2;
+    this.ymax = this.py0 / this.scale + 0.1; this.ymin = -(h - this.py0) / this.scale - 0.1;
+    const n = Math.ceil((this.ymax - this.ymin) / this.o.spacing);
+    this.rows = Array.from({ length: n }, (_, i) => ({ y: this.ymin + (i + 0.5) * this.o.spacing, t: Math.random() * this.o.interval }));
+    this.prefill();
+    this.drawOverlay();
+  }
+  prefill() {
+    this.particles = [];
+    const per = Math.ceil((this.xmax - this.xmin) / (this.o.interval * this.o.speed));
+    for (const row of this.rows) for (let k = 0; k < per; k++) {
+      const x = this.xmin + Math.random() * (this.xmax - this.xmin);
+      if (this.inside(x, row.y)) continue;
+      this.particles.push(this.mk(x, row.y));
+    }
+  }
+  mk(x, y) { return { x, y, lx: null, ly: null, t: 0, age: 0 }; }
+  toAir(x, y) { return [x * this.ca - y * this.sa, x * this.sa + y * this.ca]; }
+  toDisp(zx, zy) { return [zx * this.ca + zy * this.sa, zy * this.ca - zx * this.sa]; }
+  inside(x, y) { const [zx, zy] = this.toAir(x, y); return toZeta(zx, zy)[2] < RAD * RAD * 1.02; }
+  px(x, y) { return [this.px0 + x * this.scale, this.py0 - y * this.scale]; }
+
+  wakeMask(zx, zy) {
+    if (zx < this.xsep) return 0;
+    const base = zx <= TE.x ? upperY(zx) : TE.y + (zx - TE.x) * Math.tan(this.alpha * DEG) * 0.7;
+    const hgt = 0.12 + 0.55 * this.sev + 0.35 * (zx - this.xsep) * this.sev;
+    const dy = zy - base;
+    if (dy < -0.06 || dy > hgt) return 0;
+    const fadeTop = 1 - Math.min(1, Math.max(0, (dy - 0.45 * hgt) / (0.55 * hgt)));
+    const fadeIn = Math.min(1, (zx - this.xsep) / 0.3);
+    const fadeOut = Math.exp(-Math.max(0, zx - TE.x) / 2.6);
+    return fadeTop * fadeIn * fadeOut;
+  }
+
+  field(x, y) {
+    const [zx, zy] = this.toAir(x, y);
+    const q = toZeta(zx, zy);
+    const v = velAtZeta(q[0], q[1], this.ca, this.sa, this.gam);
+    let ux = v[0] * this.ca + v[1] * this.sa, uy = v[1] * this.ca - v[0] * this.sa;
+    let turb = 0;
+    if (this.sev > 0) {
+      const m = this.wakeMask(zx, zy);
+      const damp = 1 - 0.7 * this.sev * m;
+      ux *= damp; uy *= damp; turb = m * this.sev;
+      for (const vo of this.vortices) {
+        const rx = x - vo.x, ry = y - vo.y, r2 = rx * rx + ry * ry + 1e-4;
+        const rc2 = vo.rc * vo.rc;
+        const f = vo.g * vo.env / (TAU * r2) * (1 - Math.exp(-r2 / rc2));
+        ux += -f * ry; uy += f * rx;
+        turb += Math.exp(-r2 / (3 * rc2)) * vo.env;
+      }
+      turb = Math.min(1, turb);
+    }
+    return [ux, uy, turb];
+  }
+
+  pushOut(p) {
+    const [zx, zy] = this.toAir(p.x, p.y);
+    const q = toZeta(zx, zy);
+    if (q[2] < RAD * RAD * 1.003) {
+      const d = Math.sqrt(q[2]) || 1e-6;
+      const k = RAD * 1.012 / d;
+      const nx = MU_X + (q[0] - MU_X) * k, ny = MU_Y + (q[1] - MU_Y) * k;
+      const m2 = nx * nx + ny * ny;
+      const d2 = this.toDisp(nx + nx / m2, ny - ny / m2);
+      p.x = d2[0]; p.y = d2[1];
+    }
+  }
+
+  updateVortices(dt) {
+    const s = this.sev;
+    if (s > 0) {
+      this.vTimer -= dt;
+      if (this.vTimer <= 0) {
+        this.vTimer = (0.55 - 0.3 * s) * (0.7 + Math.random() * 0.6);
+        this.vSide ^= 1;
+        let sx, sy, g;
+        if (this.vSide) { [sx, sy] = this.toDisp(this.xsep + 0.1, upperY(this.xsep + 0.1) + 0.06); g = -(0.9 + 1.6 * s); }
+        else { [sx, sy] = this.toDisp(TE.x, TE.y - 0.02); g = 0.5 + 1.0 * s; }
+        this.vortices.push({ x: sx, y: sy, g: g * (0.8 + Math.random() * 0.4), rc: 0.12, age: 0, life: 4 + Math.random() * 2.5, env: 0, vy: (Math.random() - 0.5) * 0.12 });
+      }
+    }
+    for (const v of this.vortices) {
+      v.age += dt; v.rc = Math.min(0.42, 0.12 + 0.07 * v.age);
+      v.env = Math.min(1, v.age / 0.35) * Math.max(0, Math.min(1, (v.life - v.age) / 1.2)) * (s > 0 ? 1 : Math.max(0, 1 - v.age));
+      v.x += (0.42 + 0.12 * Math.sin(v.age * 3)) * dt;
+      v.y += (v.vy + 0.05 * Math.sin(v.age * 4 + v.g)) * dt;
+    }
+    this.vortices = this.vortices.filter(v => v.age < v.life && v.x < this.xmax + 0.5);
+  }
+
+  step(dtReal) {
+    const o = this.o, dt = Math.min(dtReal, 0.05) * o.speed;
+    this.updateVortices(dt);
+    // spawn
+    for (const row of this.rows) {
+      row.t -= dtReal;
+      if (row.t <= 0) { row.t = o.interval * (0.65 + Math.random() * 0.7); this.particles.push(this.mk(this.xmin + Math.random() * 0.04, row.y + (Math.random() - 0.5) * 0.01)); }
+    }
+    if (this.particles.length > 2200) this.particles.splice(0, this.particles.length - 2200);
+
+    const bins = Array.from({ length: SPEED_COLORS.length + TURB_COLORS.length }, () => []);
+    const n = dt > 0.035 ? 2 : 1, h = dt / n;
+    const alive = [];
+    for (const p of this.particles) {
+      let sp = 1, tb = 0;
+      for (let k = 0; k < n; k++) {
+        const k1 = this.field(p.x, p.y);
+        const mx = p.x + k1[0] * h / 2, my = p.y + k1[1] * h / 2;
+        const k2 = this.field(mx, my);
+        let ux = k2[0], uy = k2[1];
+        tb = k1[2];
+        if (tb > 0.02) { ux += (Math.random() - 0.5) * 2.2 * tb; uy += (Math.random() - 0.5) * 2.2 * tb; }
+        p.x += ux * h; p.y += uy * h;
+        sp = Math.hypot(k2[0], k2[1]);
+        this.pushOut(p);
+      }
+      p.t = p.t * 0.85 + tb * 0.15; p.age += dt;
+      if (p.x > this.xmax || p.y > this.ymax + 0.6 || p.y < this.ymin - 0.6 || p.age > 14) continue;
+      alive.push(p);
+      const [X, Y] = this.px(p.x, p.y);
+      if (p.lx !== null) {
+        let b;
+        if (p.t > 0.28) b = SPEED_COLORS.length + Math.min(2, Math.floor((p.t - 0.28) / 0.24));
+        else b = Math.max(0, Math.min(SPEED_COLORS.length - 1, Math.floor((sp - 0.45) / 0.22)));
+        bins[b].push(p.lx, p.ly, X, Y);
+      }
+      p.lx = X; p.ly = Y;
+    }
+    this.particles = alive;
+
+    const c = this.tx;
+    c.globalCompositeOperation = 'destination-out';
+    c.fillStyle = `rgba(0,0,0,${o.fade})`;
+    c.fillRect(0, 0, this.w, this.h);
+    c.globalCompositeOperation = 'source-over';
+    c.lineWidth = o.lineW; c.lineCap = 'round';
+    bins.forEach((segs, i) => {
+      if (!segs.length) return;
+      c.strokeStyle = i < SPEED_COLORS.length ? SPEED_COLORS[i] : TURB_COLORS[i - SPEED_COLORS.length];
+      c.beginPath();
+      for (let j = 0; j < segs.length; j += 4) {
+        if (Math.abs(segs[j + 2] - segs[j]) > 60) continue; // skip teleports
+        c.moveTo(segs[j], segs[j + 1]); c.lineTo(segs[j + 2], segs[j + 3]);
+      }
+      c.stroke();
+    });
+  }
+
+  /* ---------- overlay: aerofoil + annotations ---------- */
+  arrow(c, x1, y1, x2, y2, color, w = 2.5, head = 10) {
+    const a = Math.atan2(y2 - y1, x2 - x1);
+    c.strokeStyle = color; c.fillStyle = color; c.lineWidth = w;
+    c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2 - Math.cos(a) * head * 0.6, y2 - Math.sin(a) * head * 0.6); c.stroke();
+    c.beginPath(); c.moveTo(x2, y2);
+    c.lineTo(x2 - head * Math.cos(a - 0.4), y2 - head * Math.sin(a - 0.4));
+    c.lineTo(x2 - head * Math.cos(a + 0.4), y2 - head * Math.sin(a + 0.4));
+    c.closePath(); c.fill();
+  }
+  drawOverlay() {
+    const c = this.ox, o = this.o;
+    if (!this.w) return;
+    c.clearRect(0, 0, this.w, this.h);
+    const pts = BOUND.map(p => this.px(...this.toDisp(p.x, p.y)));
+    const hero = o.mode === 'hero';
+
+    // aerofoil body
+    c.save();
+    c.beginPath(); pts.forEach(([X, Y], i) => i ? c.lineTo(X, Y) : c.moveTo(X, Y)); c.closePath();
+    const g = c.createLinearGradient(0, this.py0 - this.scale * 0.4, 0, this.py0 + this.scale * 0.4);
+    g.addColorStop(0, hero ? 'rgba(22,48,90,.55)' : '#173563'); g.addColorStop(1, hero ? 'rgba(10,25,47,.55)' : '#0B1C38');
+    c.fillStyle = g; c.fill();
+    c.save(); c.clip();
+    c.strokeStyle = 'rgba(56,189,248,0.12)'; c.lineWidth = 1;
+    for (let x = -this.h; x < this.w; x += 9) { c.beginPath(); c.moveTo(x, this.h); c.lineTo(x + this.h, 0); c.stroke(); }
+    c.restore();
+    c.shadowColor = '#38BDF8'; c.shadowBlur = hero ? 10 : 16;
+    c.strokeStyle = hero ? 'rgba(56,189,248,.7)' : '#38BDF8'; c.lineWidth = 2; c.stroke();
+    c.restore();
+
+    const [LEx, LEy] = this.px(...this.toDisp(LE.x, LE.y));
+    const [TEx, TEy] = this.px(...this.toDisp(TE.x, TE.y));
+    // chord line
+    c.save(); c.setLineDash([6, 5]); c.strokeStyle = 'rgba(248,250,252,.45)'; c.lineWidth = 1;
+    c.beginPath(); c.moveTo(LEx, LEy); c.lineTo(TEx, TEy); c.stroke();
+    if (o.mode === 'aoa') {
+      const ex = LEx + (LEx - TEx) * 0.28, ey = LEy + (LEy - TEy) * 0.28;
+      c.beginPath(); c.moveTo(LEx, LEy); c.lineTo(ex, ey); c.stroke();
+    }
+    c.restore();
+    if (hero) return;
+
+    c.font = "500 11px 'JetBrains Mono', monospace";
+    if (o.mode === 'basic') {
+      const [ux, uy] = this.px(MIDX - 0.2, upperY(MIDX - 0.2) + 0.55);
+      const [lx, ly] = this.px(MIDX - 0.2, -0.62);
+      c.textAlign = 'center';
+      c.fillStyle = 'rgba(224,242,254,.95)'; c.fillText('▼ TEKANAN RENDAH · ALIRAN CEPAT', ux, uy);
+      c.fillStyle = 'rgba(125,211,252,.85)'; c.fillText('▲ TEKANAN TINGGI · ALIRAN LAMBAT', lx, ly);
+      // lift arrow
+      const [qx, qy] = this.px(LE.x + CHORD * 0.3, 0.05);
+      this.arrow(c, qx, qy, qx, qy - this.scale * 0.42, '#34D399', 2.5, 10);
+      c.fillStyle = '#34D399'; c.textAlign = 'left'; c.fillText('LIFT', qx + 8, qy - this.scale * 0.36);
+    }
+    // freestream marker
+    c.textAlign = 'left'; c.fillStyle = 'rgba(139,163,199,.9)';
+    const fy = this.h - 16;
+    this.arrow(c, 14, fy - 4, 58, fy - 4, 'rgba(139,163,199,.9)', 1.5, 7);
+    c.fillText('V∞  ALIRAN RELATIF', 66, fy);
+
+    if (o.mode === 'aoa') {
+      const a = this.alpha, sev = this.sev;
+      // relative wind reference line + angle arc
+      c.save(); c.setLineDash([3, 4]); c.strokeStyle = 'rgba(56,189,248,.6)'; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(LEx, LEy); c.lineTo(LEx - this.scale * 0.9, LEy); c.stroke(); c.restore();
+      let ac = Math.atan2(LEy - TEy, LEx - TEx); if (ac < 0) ac += TAU;
+      const r = this.scale * 0.65;
+      c.strokeStyle = '#F8FAFC'; c.lineWidth = 1.5;
+      c.beginPath(); c.arc(LEx, LEy, r, Math.min(Math.PI, ac), Math.max(Math.PI, ac)); c.stroke();
+      const mid = (Math.PI + ac) / 2;
+      c.fillStyle = '#F8FAFC'; c.font = "700 13px 'JetBrains Mono', monospace"; c.textAlign = 'center';
+      c.fillText(`α ${a.toFixed(1)}°`, LEx + Math.cos(mid) * (r + 24), LEy + Math.sin(mid) * (r + 24) + 4);
+
+      // lift + drag vectors at quarter chord
+      const cl = clOf(a), cd = cdOf(a);
+      const [qx, qy] = this.px(...this.toDisp(LE.x + CHORD * 0.25, upperY(LE.x + CHORD * 0.25) * 0.5));
+      const col = a >= ALPHA_CRIT ? '#F43F5E' : a >= 12 ? '#F59E0B' : '#34D399';
+      const L = Math.max(0, cl) * this.scale * 0.55;
+      if (cl > 0.02) {
+        this.arrow(c, qx, qy, qx, qy - L, col, 3, 12);
+        c.font = "700 12px 'JetBrains Mono', monospace"; c.fillStyle = col; c.textAlign = 'left';
+        c.fillText(`L  CL ${cl.toFixed(2)}`, qx + 10, qy - L + 12);
+      } else if (cl < -0.02) {
+        this.arrow(c, qx, qy, qx, qy - cl * this.scale * 0.55, '#8BA3C7', 3, 12);
+      }
+      const D = Math.min(cd * this.scale * 4.5, this.scale * 1.4);
+      this.arrow(c, qx, qy, qx + D + 14, qy, '#F59E0B', 2, 9);
+      c.font = "500 11px 'JetBrains Mono', monospace"; c.fillStyle = '#F59E0B'; c.textAlign = 'left';
+      c.fillText('D', qx + D + 18, qy + 4);
+
+      if (sev > 0.05) {
+        const [sx, sy] = this.px(...this.toDisp(this.xsep, upperY(this.xsep)));
+        c.fillStyle = '#F43F5E'; c.beginPath(); c.arc(sx, sy, 4, 0, TAU); c.fill();
+        c.font = "500 10px 'JetBrains Mono', monospace"; c.textAlign = 'center';
+        c.fillText('TITIK SEPARASI', sx, sy - 12);
+      }
+    }
+  }
+
+  frame = (t) => {
+    if (!this.running) return;
+    const dt = this.last ? (t - this.last) / 1000 : 0.016;
+    this.last = t;
+    this.step(dt);
+    if (this.o.mode === 'aoa') this.drawOverlay();
+    this.raf = requestAnimationFrame(this.frame);
+  };
+  start() { if (this.running) return; this.running = true; this.last = 0; this.resize(); this.raf = requestAnimationFrame(this.frame); }
+  stop() { this.running = false; cancelAnimationFrame(this.raf); }
+  sample(zx, zy) { const q = toZeta(zx, zy); const v = velAtZeta(q[0], q[1], this.ca, this.sa, this.gam); return Math.hypot(v[0], v[1]); }
+}
+
+/* =====================================================================
+   3. SIM INSTANCES
+   ===================================================================== */
+const $ = (id) => document.getElementById(id);
+const wide = () => window.innerWidth >= 1024;
+
+const hero = new FlowSim($('heroTrail'), $('heroOver'), { mode: 'hero', alpha: 3, cx: wide() ? 0.66 : 0.55, cy: 0.5, zoom: wide() ? 0.95 : 0.8, spacing: 0.17, speed: 1.3, fade: 0.1, lineW: 1.2, interval: 0.24 });
+const tunnel = new FlowSim($('tunnelTrail'), $('tunnelOver'), { mode: 'basic', alpha: 4, cx: 0.5, cy: 0.5, zoom: 1, spacing: 0.13 });
+const aoaSim = new FlowSim($('aoaTrail'), $('aoaOver'), { mode: 'aoa', alpha: 5, cx: 0.47, cy: 0.56, zoom: 0.92, spacing: 0.12, interval: 0.17 });
+const SIMS = { 0: hero, 1: tunnel, 3: aoaSim };
+
+// Slide 2 readouts — sampled directly from the potential-flow field
+{
+  const xs = LE.x + CHORD * 0.3;
+  const vu = tunnel.sample(xs, upperY(xs) + 0.04);
+  const vl = tunnel.sample(xs, -0.2);
+  $('vUp').textContent = vu.toFixed(2) + '×V∞';
+  $('vLo').textContent = vl.toFixed(2) + '×V∞';
+  $('cpUp').textContent = (1 - vu * vu).toFixed(2);
+}
+
+/* =====================================================================
+   4. SLIDE 4 CONTROLS + CL CHART
+   ===================================================================== */
+const aoaInput = $('aoa');
+const chart = $('clChart'), cctx = chart.getContext('2d');
+function drawChart(a) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = chart.clientWidth, h = chart.clientHeight; if (!w) return;
+  chart.width = w * dpr; chart.height = h * dpr; cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const A0 = -4, A1 = 22, C0 = -0.3, C1 = 1.8, pl = 26, pb = 16;
+  const X = (v) => pl + (v - A0) / (A1 - A0) * (w - pl - 6);
+  const Y = (v) => (h - pb) - (v - C0) / (C1 - C0) * (h - pb - 6);
+  cctx.clearRect(0, 0, w, h);
+  cctx.strokeStyle = 'rgba(56,189,248,.12)'; cctx.lineWidth = 1;
+  for (let v = 0; v <= 1.5; v += 0.5) { cctx.beginPath(); cctx.moveTo(pl, Y(v)); cctx.lineTo(w, Y(v)); cctx.stroke(); }
+  cctx.font = "10px 'JetBrains Mono', monospace"; cctx.fillStyle = '#8BA3C7'; cctx.textAlign = 'right';
+  for (let v = 0; v <= 1.5; v += 0.5) cctx.fillText(v.toFixed(1), pl - 4, Y(v) + 3);
+  cctx.textAlign = 'center';
+  for (let v = 0; v <= 20; v += 5) cctx.fillText(v + '°', X(v), h - 3);
+  // stall zone
+  cctx.fillStyle = 'rgba(244,63,94,.08)'; cctx.fillRect(X(ALPHA_CRIT), 0, w - X(ALPHA_CRIT), h - pb);
+  cctx.setLineDash([3, 3]); cctx.strokeStyle = 'rgba(245,158,11,.7)';
+  cctx.beginPath(); cctx.moveTo(X(ALPHA_CRIT), 4); cctx.lineTo(X(ALPHA_CRIT), h - pb); cctx.stroke(); cctx.setLineDash([]);
+  // curve
+  cctx.strokeStyle = '#38BDF8'; cctx.lineWidth = 2; cctx.shadowColor = '#38BDF8'; cctx.shadowBlur = 8;
+  cctx.beginPath();
+  for (let v = A0; v <= A1; v += 0.25) { const yy = Y(clOf(v)); v === A0 ? cctx.moveTo(X(v), yy) : cctx.lineTo(X(v), yy); }
+  cctx.stroke(); cctx.shadowBlur = 0;
+  // marker
+  const col = a >= ALPHA_CRIT ? '#F43F5E' : a >= 12 ? '#F59E0B' : '#F8FAFC';
+  cctx.fillStyle = col; cctx.beginPath(); cctx.arc(X(a), Y(clOf(a)), 5, 0, TAU); cctx.fill();
+  cctx.strokeStyle = col; cctx.globalAlpha = .4; cctx.beginPath(); cctx.arc(X(a), Y(clOf(a)), 10, 0, TAU); cctx.stroke(); cctx.globalAlpha = 1;
+}
+
+function setAoA(a) {
+  aoaSim.setAlpha(a);
+  aoaInput.value = a;
+  $('aoaVal').textContent = a.toFixed(1);
+  const cl = clOf(a), cd = cdOf(a);
+  $('clVal').textContent = cl.toFixed(2);
+  $('cdVal').textContent = cd.toFixed(3);
+  $('ldVal').textContent = (cl / cd).toFixed(1);
+  const badge = $('statusBadge'), card = $('simCard'), banner = $('stallBanner'), note = $('aoaNote');
+  let cls, txt, msg;
+  if (a >= ALPHA_CRIT) {
+    cls = 'border-rose-500 text-rose-300 bg-rose-950/60'; txt = 'STALL · ALIRAN TERPISAH';
+    msg = '<b class="text-rose-300">Stall!</b> Melewati sudut kritis, lapisan batas terlepas dari permukaan atas. Aliran di belakang sayap berubah menjadi <b class="text-ink">turbulensi berputar</b>, gaya angkat anjlok drastis, dan drag melonjak. Solusi pilot: turunkan hidung pesawat (kurangi α).';
+  } else if (a >= 12) {
+    cls = 'border-amber-400 text-amber-300'; txt = 'MENDEKATI SUDUT KRITIS';
+    msg = '<b class="text-amber-300">Hati-hati.</b> Lift mendekati maksimum (C<sub>L max</sub>). Aliran di dekat trailing edge mulai tidak stabil — di kokpit, <em>stall warning</em> akan berbunyi.';
+  } else if (a < 0) {
+    cls = 'border-sky-400/60 text-sky-300'; txt = 'LIFT RENDAH';
+    msg = 'Pada sudut negatif, aerofoil bercamber ini masih menghasilkan sedikit lift hingga mencapai <b class="text-ink">zero-lift angle</b> (±−2°). Di bawahnya, gaya angkat berbalik arah.';
+  } else {
+    cls = 'border-emerald-400/60 text-emerald-300'; txt = 'ALIRAN MENEMPEL';
+    msg = 'Aliran udara mengikuti kontur sayap dengan mulus. Pada rentang ini C<sub>L</sub> naik hampir <b class="text-ink">linear</b> terhadap α (≈0,1 per derajat).';
+  }
+  badge.className = 'px-2 py-0.5 rounded-sm border ' + cls;
+  badge.textContent = txt;
+  note.innerHTML = msg;
+  banner.style.opacity = a >= ALPHA_CRIT ? '1' : '0';
+  card.classList.toggle('stall-flash', a >= ALPHA_CRIT);
+  drawChart(a);
+  if (!aoaSim.running) aoaSim.drawOverlay();
+}
+aoaInput.addEventListener('input', () => setAoA(parseFloat(aoaInput.value)));
+document.querySelectorAll('.preset').forEach(b => b.addEventListener('click', () => setAoA(parseFloat(b.dataset.a))));
+new ResizeObserver(() => drawChart(parseFloat(aoaInput.value))).observe(chart);
+setAoA(5);
+
+/* =====================================================================
+   5. SLIDE 3 — ANATOMY SVG (NACA 2412 generated)
+   ===================================================================== */
+const PARTS = [
+  { id: 'le', name: 'Leading Edge', sub: 'Tepi Depan', text: 'Titik paling depan aerofoil yang pertama kali “membelah” udara. Di sinilah titik stagnasi berada — aliran terbagi menjadi aliran atas dan bawah. Bentuknya membulat agar aliran tetap mulus pada berbagai sudut serang.' },
+  { id: 'te', name: 'Trailing Edge', sub: 'Tepi Belakang', text: 'Titik paling belakang tempat aliran atas dan bawah bertemu kembali. Dibuat tajam agar udara lepas dengan rapi (kondisi Kutta) — syarat terbentuknya sirkulasi yang menghasilkan gaya angkat.' },
+  { id: 'upper', name: 'Upper Camber', sub: 'Lengkung Atas', text: 'Kelengkungan permukaan atas sayap. Pada aerofoil bercamber, lengkung atas lebih besar daripada bawah sehingga udara di atas dipercepat dan tekanan statisnya turun.' },
+  { id: 'lower', name: 'Lower Camber', sub: 'Lengkung Bawah', text: 'Kelengkungan permukaan bawah — umumnya datar atau hanya sedikit melengkung. Udara di bawah bergerak lebih lambat sehingga tekanannya relatif lebih tinggi dan “mendorong” sayap ke atas.' },
+  { id: 'chord', name: 'Chord Line', sub: 'Garis Chord', text: 'Garis lurus yang menghubungkan leading edge dengan trailing edge. Selalu lurus, dan dipakai sebagai garis acuan untuk mengukur sudut serang (angle of attack) terhadap aliran udara relatif.' },
+  { id: 'camber', name: 'Mean Camber Line', sub: 'Garis Camber Rata-rata', text: 'Garis dari leading edge ke trailing edge yang berjarak sama dari permukaan atas dan bawah. Jika melengkung, aerofoil disebut bercamber; jika berimpit dengan chord line, aerofoil simetris.' },
+  { id: 'thick', name: 'Ketebalan Maks.', sub: 'Thickness / Chord', text: 'Jarak terbesar antara permukaan atas dan bawah, dinyatakan sebagai persentase chord (thickness/chord ratio). Kebalikannya disebut fineness ratio. Profil ini memiliki tebal 12% chord.' },
+];
+{
+  const svg = $('anatomySvg'), NS = 'http://www.w3.org/2000/svg';
+  const m = 0.02, p = 0.4, t = 0.12, X0 = 90, S = 820, Y0 = 205;
+  const X = (x) => X0 + x * S, Y = (y) => Y0 - y * S;
+  const yt = (x) => 5 * t * (0.2969 * Math.sqrt(x) - 0.126 * x - 0.3516 * x * x + 0.2843 * x ** 3 - 0.1036 * x ** 4);
+  const yc = (x) => x < p ? m / (p * p) * (2 * p * x - x * x) : m / ((1 - p) ** 2) * ((1 - 2 * p) + 2 * p * x - x * x);
+  const dyc = (x) => x < p ? 2 * m / (p * p) * (p - x) : 2 * m / ((1 - p) ** 2) * (p - x);
+  const up = (x) => { const th = Math.atan(dyc(x)); return [x - yt(x) * Math.sin(th), yc(x) + yt(x) * Math.cos(th)]; };
+  const lo = (x) => { const th = Math.atan(dyc(x)); return [x + yt(x) * Math.sin(th), yc(x) - yt(x) * Math.cos(th)]; };
+  const xs = Array.from({ length: 121 }, (_, i) => (1 - Math.cos(Math.PI * i / 120)) / 2);
+  const U = xs.map(up), L = xs.map(lo);
+  const pathOf = (arr) => arr.map(([x, y], i) => (i ? 'L' : 'M') + X(x).toFixed(1) + ' ' + Y(y).toFixed(1)).join(' ');
+  const el = (tag, attrs, parent = svg) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+
+  const defs = el('defs', {});
+  defs.innerHTML = `<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <linearGradient id="bodyGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#173563"/><stop offset="1" stop-color="#0B1C38"/></linearGradient>
+    <pattern id="hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="9" stroke="rgba(56,189,248,.14)" stroke-width="1"/></pattern>`;
+
+  // airflow arrows
+  for (let i = 0; i < 3; i++) {
+    const y = 150 + i * 50;
+    el('line', { x1: 0, y1: y, x2: 50, y2: y, stroke: 'rgba(139,163,199,.5)', 'stroke-width': 1.5, class: 'dash-flow' });
+  }
+  el('text', { x: 4, y: 136, fill: '#8BA3C7', 'font-family': 'JetBrains Mono', 'font-size': 11 }).textContent = 'V∞';
+
+  const body = pathOf(U) + ' ' + pathOf(L.slice().reverse()).replace('M', 'L') + ' Z';
+  el('path', { d: body, fill: 'url(#bodyGrad)' });
+  el('path', { d: body, fill: 'url(#hatch)' });
+  el('path', { d: pathOf(U), fill: 'none', stroke: '#38BDF8', 'stroke-width': 2.5, class: 'geo', 'data-part': 'upper' });
+  el('path', { d: pathOf(L), fill: 'none', stroke: '#7DD3FC', 'stroke-width': 2.5, class: 'geo', 'data-part': 'lower' });
+  el('line', { x1: X(0), y1: Y(0), x2: X(1), y2: Y(0), stroke: 'rgba(248,250,252,.55)', 'stroke-width': 1.5, 'stroke-dasharray': '8 6', class: 'geo', 'data-part': 'chord' });
+  el('path', { d: pathOf(xs.map(x => [x, yc(x)])), fill: 'none', stroke: '#F59E0B', 'stroke-width': 1.8, 'stroke-dasharray': '2 5', opacity: .85, class: 'geo', 'data-part': 'camber' });
+  const tx = 0.3, tu = up(tx), tl = lo(tx);
+  el('line', { x1: X(tu[0]), y1: Y(tu[1]), x2: X(tl[0]), y2: Y(tl[1]), stroke: '#A78BFA', 'stroke-width': 1.8, opacity: .8, class: 'geo', 'data-part': 'thick' });
+  el('circle', { cx: X(0), cy: Y(0), r: 7, fill: 'none', stroke: '#38BDF8', 'stroke-width': 0, class: 'geo', 'data-part': 'le' });
+  el('circle', { cx: X(1), cy: Y(0), r: 7, fill: 'none', stroke: '#38BDF8', 'stroke-width': 0, class: 'geo', 'data-part': 'te' });
+
+  const cm = 0.55;
+  const spots = {
+    le: { at: [0, 0], lab: [80, 318], anchor: 'middle' },
+    te: { at: [1, 0], lab: [905, 112], anchor: 'middle' },
+    upper: { at: up(0.16), lab: [235, 58], anchor: 'middle' },
+    lower: { at: lo(0.52), lab: [470, 330], anchor: 'middle' },
+    chord: { at: [0.8, 0], lab: [735, 318], anchor: 'middle' },
+    camber: { at: [cm, yc(cm)], lab: [640, 70], anchor: 'middle' },
+    thick: { at: [(tu[0] + tl[0]) / 2, (tu[1] + tl[1]) / 2], lab: [425, 110], anchor: 'middle' },
+  };
+  PARTS.forEach((part, i) => {
+    const s = spots[part.id];
+    const g = el('g', { class: 'hotspot', 'data-part': part.id, tabindex: 0, role: 'button', 'aria-label': part.name });
+    const cx = X(s.at[0]), cy = Y(s.at[1]);
+    const ly = s.lab[1] < cy ? s.lab[1] + 8 : s.lab[1] - 20;
+    el('line', { x1: cx, y1: cy, x2: s.lab[0], y2: ly, class: 'leader' }, g);
+    el('circle', { cx, cy, r: 9, class: 'pulse' }, g);
+    el('circle', { cx, cy, r: 9, class: 'ring' }, g);
+    el('circle', { cx, cy, r: 3.5, class: 'core' }, g);
+    const tEl = el('text', { x: s.lab[0], y: s.lab[1], 'text-anchor': s.anchor, class: 'label' }, g);
+    tEl.textContent = part.name;
+    el('circle', { cx, cy, r: 22, fill: 'transparent' }, g); // larger hit area
+  });
+
+  // term buttons
+  const list = $('termList');
+  PARTS.forEach((part, i) => {
+    const b = document.createElement('button');
+    b.className = 'term-btn text-left border border-beam/20 rounded px-3 py-2 font-mono text-[11px] text-haze transition-colors hover:border-beam/60';
+    b.dataset.part = part.id;
+    b.innerHTML = `<span class="text-beam">${String(i + 1).padStart(2, '0')}</span> ${part.name}`;
+    list.appendChild(b);
+  });
+
+  const activate = (id) => {
+    const i = PARTS.findIndex(p => p.id === id), part = PARTS[i];
+    document.querySelectorAll('#anatomySvg [data-part], #termList [data-part]').forEach(n => n.classList.toggle('on', n.dataset.part === id || n.getAttribute('data-part') === id));
+    $('infoTag').textContent = `BAGIAN · ${String(i + 1).padStart(2, '0')} · ${part.sub.toUpperCase()}`;
+    $('infoTitle').textContent = part.name;
+    $('infoText').textContent = part.text;
+  };
+  document.querySelectorAll('.hotspot, .term-btn').forEach(n => {
+    const id = n.dataset.part || n.getAttribute('data-part');
+    n.addEventListener('mouseenter', () => activate(id));
+    n.addEventListener('focus', () => activate(id));
+    n.addEventListener('click', () => activate(id));
+  });
+  activate('le');
+}
+
+/* =====================================================================
+   6. DECK NAVIGATION
+   ===================================================================== */
+const slides = [...document.querySelectorAll('.slide')];
+const total = slides.length;
+let current = 0;
+$('slideTotal').textContent = total;
+const dots = $('dots');
+slides.forEach((s, i) => {
+  const d = document.createElement('button');
+  d.className = 'h-1.5 rounded-full transition-all duration-500';
+  d.setAttribute('aria-label', `Ke slide ${i + 1}: ${s.dataset.title}`);
+  d.addEventListener('click', () => go(i));
+  dots.appendChild(d);
+});
+
+function go(i) {
+  i = Math.max(0, Math.min(total - 1, i));
+  current = i;
+  slides.forEach((s, k) => {
+    s.classList.toggle('active', k === i);
+    s.classList.toggle('is-before', k < i);
+    s.setAttribute('aria-hidden', k === i ? 'false' : 'true');
+    s.inert = k !== i;
+  });
+  [...dots.children].forEach((d, k) => {
+    d.className = 'h-1.5 rounded-full transition-all duration-500 ' + (k === i ? 'w-8 bg-beam shadow-[0_0_10px_#38BDF8]' : k < i ? 'w-3 bg-beam/60' : 'w-3 bg-beam/20 hover:bg-beam/40');
+  });
+  $('slideNum').textContent = i + 1;
+  $('progress').style.width = ((i + 1) / total * 100) + '%';
+  $('slideTitle').textContent = `${String(i + 1).padStart(2, '0')} · ${slides[i].dataset.title}`;
+  $('prevBtn').disabled = i === 0;
+  $('nextBtn').disabled = i === total - 1;
+  for (const k in SIMS) (Number(k) === i ? SIMS[k].start() : SIMS[k].stop());
+  if (i === 3) drawChart(parseFloat(aoaInput.value));
+  history.replaceState(null, '', '#' + (i + 1));
+}
+const next = () => go(current + 1), prev = () => go(current - 1);
+$('nextBtn').addEventListener('click', next);
+$('prevBtn').addEventListener('click', prev);
+document.querySelectorAll('[data-goto]').forEach(b => b.addEventListener('click', () => go(+b.dataset.goto)));
+
+document.addEventListener('keydown', (e) => {
+  const tag = e.target.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return; // let slider use arrow keys
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  switch (e.key) {
+    case 'ArrowRight': case 'PageDown': next(); e.preventDefault(); break;
+    case ' ': if (tag !== 'BUTTON') { next(); e.preventDefault(); } break;
+    case 'ArrowLeft': case 'PageUp': prev(); e.preventDefault(); break;
+    case 'Home': go(0); break;
+    case 'End': go(total - 1); break;
+    case 'f': case 'F': toggleFs(); break;
+  }
+});
+
+// swipe
+let sx = null, sy = null;
+$('deck').addEventListener('touchstart', (e) => { if (e.target.closest('input')) return; sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+$('deck').addEventListener('touchend', (e) => {
+  if (sx === null) return;
+  const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+  if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.4) (dx < 0 ? next() : prev());
+  sx = null;
+}, { passive: true });
+
+function toggleFs() {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+  else document.exitFullscreen?.();
+}
+$('fsBtn').addEventListener('click', toggleFs);
+
+const fromHash = parseInt(location.hash.slice(1), 10);
+go(Number.isFinite(fromHash) ? fromHash - 1 : 0);
+})();
+</script>
+</body>
+</html>
