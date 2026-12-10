@@ -141,6 +141,12 @@
   .geo.on { stroke: #fff !important; stroke-width: 4 !important; opacity: 1 !important; filter: url(#glow); }
   .term-btn.on { background: rgba(56,189,248,.16); border-color: var(--beam); color: #fff; }
 
+  .foil-type { cursor: pointer; transition: border-color .25s, background-color .25s, box-shadow .25s; }
+  .foil-type:hover { background-color: rgba(56,189,248,.05); }
+  .foil-type.on { background-color: rgba(56,189,248,.1); box-shadow: inset 0 0 0 1px rgba(56,189,248,.55); }
+  .foil-type.on .foil-hint { color: #38BDF8; }
+  .foil-anim { animation: foilIn .5s ease; }
+  @keyframes foilIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   /* Range slider */
   input[type=range].aoa { -webkit-appearance: none; appearance: none; width: 100%; height: 34px; background: transparent; cursor: pointer; }
   input[type=range].aoa::-webkit-slider-runnable-track { height: 6px; border-radius: 3px;
@@ -239,14 +245,24 @@
           <p data-reveal style="--d:.2s" class="text-haze leading-relaxed text-base sm:text-lg">
             An <strong class="text-ink font-semibold">aerofoil</strong> is the classic <em>cross-section</em> shape of a wing. Typically the upper surface is curved (<em>cambered</em>) and the lower surface is flat or nearly flat — designed to produce as much lift as possible with as little drag as possible.
           </p>
-          <div data-reveal style="--d:.3s" class="grid sm:grid-cols-2 gap-3">
-            <div class="hud-card p-4">
-              <div class="font-mono text-[11px] text-beam tracking-widest">CAMBERED</div>
-              <p class="text-sm text-haze mt-1.5">Upper camber is greater than lower camber. Produces lift even at 0° angle of attack.</p>
+          <div data-reveal style="--d:.3s" class="flex flex-col gap-3">
+            <div class="grid sm:grid-cols-2 gap-3" role="tablist" aria-label="Aerofoil types">
+              <button type="button" class="foil-type hud-card p-4 text-left" data-foil="cambered" role="tab" aria-selected="true">
+                <div class="font-mono text-[11px] text-beam tracking-widest flex items-center justify-between">CAMBERED <span class="foil-hint text-haze">▼ VIEW</span></div>
+                <p class="text-sm text-haze mt-1.5">Upper camber is greater than lower camber. Produces lift even at 0° angle of attack.</p>
+              </button>
+              <button type="button" class="foil-type hud-card p-4 text-left" data-foil="symmetrical" role="tab" aria-selected="false">
+                <div class="font-mono text-[11px] text-beam tracking-widest flex items-center justify-between">SYMMETRICAL <span class="foil-hint text-haze">▼ VIEW</span></div>
+                <p class="text-sm text-haze mt-1.5">Upper camber = lower camber. Common on tail surfaces &amp; aerobatic aircraft.</p>
+              </button>
             </div>
-            <div class="hud-card p-4">
-              <div class="font-mono text-[11px] text-beam tracking-widest">SYMMETRICAL</div>
-              <p class="text-sm text-haze mt-1.5">Upper camber = lower camber. Common on tail surfaces &amp; aerobatic aircraft.</p>
+            <div id="foilPreview" class="hud-card px-4 pt-3 pb-2" role="tabpanel">
+              <div class="flex items-center justify-between font-mono text-[10px] tracking-widest">
+                <span id="foilPreviewTitle" class="text-beam">CAMBERED PROFILE</span>
+                <span class="flex gap-3 text-haze"><span><span class="text-ink/70">- -</span> chord</span><span><span class="text-amber-400">···</span> mean camber</span></span>
+              </div>
+              <svg id="foilPreviewSvg" viewBox="0 0 400 110" class="w-full h-auto mt-1" aria-label="Aerofoil profile drawing" role="img"></svg>
+              <p id="foilPreviewText" class="text-[12px] text-haze font-mono pb-1"></p>
             </div>
           </div>
           <ul data-reveal style="--d:.4s" class="space-y-2.5 text-sm sm:text-base">
@@ -394,7 +410,7 @@
             </div>
             <div class="font-mono text-xl sm:text-2xl text-ink mt-4 text-center py-3 border-y border-beam/15">P + ½ρv² = <span class="text-beam">constant</span></div>
             <svg viewBox="0 0 400 120" class="w-full mt-4" aria-hidden="true">
-              <path d="M40 78 C90 30 230 28 360 72 C240 78 120 86 40 78Z" fill="#0d1f3d" stroke="#38BDF8" stroke-width="2"/>
+              <path id="bernFoil" d="" fill="#0d1f3d" stroke="#38BDF8" stroke-width="2" stroke-linejoin="round"/>
               <path class="dash-flow fast" d="M0 36 C100 6 250 6 400 44" fill="none" stroke="#7DD3FC" stroke-width="2"/>
               <path class="dash-flow fast" d="M0 52 C100 22 250 22 400 58" fill="none" stroke="#38BDF8" stroke-width="1.5" opacity=".7"/>
               <path class="dash-flow" d="M0 98 C120 100 260 100 400 92" fill="none" stroke="#1D4ED8" stroke-width="2"/>
@@ -413,7 +429,7 @@
             <div class="font-mono text-xl sm:text-2xl text-ink mt-4 text-center py-3 border-y border-beam/15">F<sub>action</sub> = −F<sub>reaction</sub></div>
             <svg viewBox="0 0 400 120" class="w-full mt-4" aria-hidden="true">
               <g transform="rotate(-8 200 60)">
-                <path d="M60 60 C110 30 240 30 340 58 C240 64 130 70 60 60Z" fill="#0d1f3d" stroke="#38BDF8" stroke-width="2"/>
+                <path id="newtFoil" d="" fill="#0d1f3d" stroke="#38BDF8" stroke-width="2" stroke-linejoin="round"/>
               </g>
               <path class="dash-flow" d="M0 50 C120 40 260 70 400 110" fill="none" stroke="#38BDF8" stroke-width="1.5" opacity=".6"/>
               <path class="dash-flow" d="M0 90 C140 90 260 95 400 120" fill="none" stroke="#38BDF8" stroke-width="1.5" opacity=".6"/>
@@ -922,6 +938,54 @@ aoaInput.addEventListener('input', () => setAoA(parseFloat(aoaInput.value)));
 document.querySelectorAll('.preset').forEach(b => b.addEventListener('click', () => setAoA(parseFloat(b.dataset.a))));
 new ResizeObserver(() => drawChart(parseFloat(aoaInput.value))).observe(chart);
 setAoA(5);
+
+/* =====================================================================
+   4b. SHARED AEROFOIL PROFILE (same equations as the slide 3 diagram)
+   ===================================================================== */
+const foilGeom = (m, p, t) => {
+  const yt = (x) => 5 * t * (0.2969 * Math.sqrt(x) - 0.126 * x - 0.3516 * x * x + 0.2843 * x ** 3 - 0.1036 * x ** 4);
+  const yc = (x) => m === 0 ? 0 : x < p ? m / (p * p) * (2 * p * x - x * x) : m / ((1 - p) ** 2) * ((1 - 2 * p) + 2 * p * x - x * x);
+  const dyc = (x) => m === 0 ? 0 : x < p ? 2 * m / (p * p) * (p - x) : 2 * m / ((1 - p) ** 2) * (p - x);
+  const xs = Array.from({ length: 81 }, (_, i) => (1 - Math.cos(Math.PI * i / 80)) / 2);
+  const U = xs.map(x => { const th = Math.atan(dyc(x)); return [x - yt(x) * Math.sin(th), yc(x) + yt(x) * Math.cos(th)]; });
+  const L = xs.map(x => { const th = Math.atan(dyc(x)); return [x + yt(x) * Math.sin(th), yc(x) - yt(x) * Math.cos(th)]; });
+  return { xs, U, L, yc };
+};
+const foilPathD = (g, X0, S, Y0) => {
+  const pt = ([x, y]) => (X0 + x * S).toFixed(1) + ' ' + (Y0 - y * S).toFixed(1);
+  return 'M' + g.U.map(pt).join(' L') + ' L' + g.L.slice().reverse().map(pt).join(' L') + ' Z';
+};
+{
+  const cambered = foilGeom(0.02, 0.4, 0.12);
+  $('bernFoil').setAttribute('d', foilPathD(cambered, 40, 320, 76));
+  $('newtFoil').setAttribute('d', foilPathD(cambered, 60, 280, 64));
+
+  // Slide 2 aerofoil type preview
+  const svg = $('foilPreviewSvg');
+  const TYPES = {
+    cambered: { g: cambered, title: 'CAMBERED PROFILE', text: 'Curved mean camber line · upper surface more curved than lower.' },
+    symmetrical: { g: foilGeom(0, 0.4, 0.12), title: 'SYMMETRICAL PROFILE', text: 'Mean camber line = chord line · identical upper & lower surfaces.' },
+  };
+  const X0 = 30, S = 340, Y0 = 58;
+  const show = (type) => {
+    const { g, title, text } = TYPES[type];
+    const camber = 'M' + g.xs.map(x => (X0 + x * S).toFixed(1) + ' ' + (Y0 - g.yc(x) * S).toFixed(1)).join(' L');
+    svg.innerHTML = `<path class="foil-anim" d="${foilPathD(g, X0, S, Y0)}" fill="#0d1f3d" stroke="#38BDF8" stroke-width="2" stroke-linejoin="round"/>
+      <line x1="${X0}" y1="${Y0}" x2="${X0 + S}" y2="${Y0}" stroke="rgba(248,250,252,.55)" stroke-width="1.2" stroke-dasharray="6 5"/>
+      <path d="${camber}" fill="none" stroke="#F59E0B" stroke-width="1.6" stroke-dasharray="2 4"/>
+      <text x="${X0}" y="${Y0 + 40}" font-family="JetBrains Mono" font-size="10" fill="#8BA3C7">LE</text>
+      <text x="${X0 + S}" y="${Y0 + 40}" text-anchor="end" font-family="JetBrains Mono" font-size="10" fill="#8BA3C7">TE</text>`;
+    $('foilPreviewTitle').textContent = title;
+    $('foilPreviewText').textContent = text;
+    document.querySelectorAll('.foil-type').forEach(b => {
+      const on = b.dataset.foil === type;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on);
+    });
+  };
+  document.querySelectorAll('.foil-type').forEach(b => b.addEventListener('click', () => show(b.dataset.foil)));
+  show('cambered');
+}
 
 /* =====================================================================
    5. SLIDE 3 — ANATOMY SVG (NACA 2412 generated)
