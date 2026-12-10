@@ -9,7 +9,7 @@
 1. **Aerodynamics core**: Joukowski map (`MU_X`, `MU_Y`, `RAD`, `BETA`), inverse map `toZeta`, `velAtZeta` (potential flow + Kutta circulation), illustrative `clOf`/`cdOf`/`severity` models. `ALPHA_CRIT = 15`.
 2. **`FlowSim` class**: particle streamlines on two stacked canvases (trail canvas faded with `destination-out` so the CSS grid shows through; overlay canvas for the aerofoil and annotations). Modes: `hero`, `basic`, `aoa`. Stall = separated-wake velocity damping + shed Lamb-Oseen vortices + noise; turbulent particles render amber/red.
 3. Sim instances (`hero`, `tunnel`, `aoaSim`), mapped to slide indices in `SIMS`. Only the active slide's sim animates.
-4. Slide 4 controls (`setAoA`) and C<sub>L</sub>-α chart.
+4. Slide 4 controls (`setAoA`) and C<sub>L</sub>-α chart. The readout card shows the worked formula L/D = C<sub>L</sub> ÷ C<sub>D</sub> (`.frac` fractions), computed from the rounded displayed values (C<sub>L</sub> 2 dp, C<sub>D</sub> 3 dp) so the arithmetic checks out; at 0° it reads 0.25 ÷ 0.006 = 41.7 (user's reference values).
 5. Slide 3 anatomy SVG generated from NACA 2412 equations; `PARTS` holds the term copy; hotspots and term buttons share `data-part`.
 6. Deck navigation (`go(i)`, dots + progress bar), keyboard (ignored while a range input is focused so arrows move the slider), swipe, fullscreen, URL hash.
 

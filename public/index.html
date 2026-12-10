@@ -148,6 +148,9 @@
   .foil-anim { animation: foilIn .5s ease; }
   @keyframes foilIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   /* Range slider */
+  .frac { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.15; }
+  .frac > span { padding: 0 .3em; }
+  .frac > span:first-child { border-bottom: 1px solid rgba(248,250,252,.6); }
   input[type=range].aoa { -webkit-appearance: none; appearance: none; width: 100%; height: 34px; background: transparent; cursor: pointer; }
   input[type=range].aoa::-webkit-slider-runnable-track { height: 6px; border-radius: 3px;
     background: linear-gradient(90deg, #38BDF8 0%, #38BDF8 58%, #F59E0B 70%, #F43F5E 100%); box-shadow: 0 0 12px rgba(56,189,248,.35); }
@@ -374,10 +377,18 @@
               </div>
             </div>
 
-            <div data-reveal style="--d:.38s" class="hud-card p-4 grid grid-cols-3 gap-3 font-mono">
-              <div><div class="text-[10px] text-haze">C<sub>L</sub></div><div id="clVal" class="text-xl font-bold text-ink tabular-nums">—</div></div>
-              <div><div class="text-[10px] text-haze">C<sub>D</sub></div><div id="cdVal" class="text-xl font-bold text-ink tabular-nums">—</div></div>
-              <div><div class="text-[10px] text-haze">L/D</div><div id="ldVal" class="text-xl font-bold text-ink tabular-nums">—</div></div>
+            <div data-reveal style="--d:.38s" class="hud-card p-4 font-mono">
+              <div class="flex justify-between text-[10px] text-haze mb-2"><span>LIFT-TO-DRAG RATIO</span><span>α = <span id="ldAlpha" class="text-beam">5.0</span>°</span></div>
+              <div class="grid grid-cols-2 gap-3">
+                <div class="border border-beam/15 rounded-sm px-3 py-2"><div class="text-[10px] text-haze">C<sub>L</sub> · lift coeff.</div><div class="text-xl font-bold text-ink tabular-nums"><span class="text-haze font-normal text-sm">C<sub>L</sub> = </span><span id="clVal">—</span></div></div>
+                <div class="border border-beam/15 rounded-sm px-3 py-2"><div class="text-[10px] text-haze">C<sub>D</sub> · drag coeff.</div><div class="text-xl font-bold text-ink tabular-nums"><span class="text-haze font-normal text-sm">C<sub>D</sub> = </span><span id="cdVal">—</span></div></div>
+              </div>
+              <div class="mt-3 pt-3 border-t border-beam/15 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm tabular-nums" aria-live="polite">
+                <span class="text-ink font-bold">L/D</span><span class="text-haze">=</span>
+                <span class="frac"><span>C<sub>L</sub></span><span>C<sub>D</sub></span></span><span class="text-haze">=</span>
+                <span class="frac"><span id="ldNum">—</span><span id="ldDen">—</span></span><span class="text-haze">=</span>
+                <span id="ldVal" class="text-xl font-bold text-beam glow-text">—</span>
+              </div>
             </div>
 
             <div data-reveal style="--d:.46s" class="hud-card p-4">
@@ -558,7 +569,7 @@ function clOf(a) {
   return cmax - 0.6 * (1 - Math.exp(-(a - aC) / 2.4));
 }
 function severity(a) { return Math.min(1, Math.max(0, (a - 12.5) / 7.5)); }
-function cdOf(a) { return 0.0065 + 0.00032 * a * a + (a > ALPHA_CRIT ? 0.018 * (a - ALPHA_CRIT) : 0) + 0.02 * severity(a); }
+function cdOf(a) { return 0.006 + 0.00032 * a * a + (a > ALPHA_CRIT ? 0.018 * (a - ALPHA_CRIT) : 0) + 0.02 * severity(a); }
 
 /* =====================================================================
    2. FLOW SIMULATOR (particles with trails, two stacked canvases)
@@ -908,9 +919,14 @@ function setAoA(a) {
   aoaInput.value = a;
   $('aoaVal').textContent = a.toFixed(1);
   const cl = clOf(a), cd = cdOf(a);
-  $('clVal').textContent = cl.toFixed(2);
-  $('cdVal').textContent = cd.toFixed(3);
-  $('ldVal').textContent = (cl / cd).toFixed(1);
+  // Show L/D = CL ÷ CD worked out with the same rounded values the audience sees
+  const clTxt = cl.toFixed(2), cdTxt = cd.toFixed(3);
+  $('clVal').textContent = clTxt;
+  $('cdVal').textContent = cdTxt;
+  $('ldNum').textContent = clTxt;
+  $('ldDen').textContent = cdTxt;
+  $('ldAlpha').textContent = a.toFixed(1);
+  $('ldVal').textContent = (parseFloat(clTxt) / parseFloat(cdTxt)).toFixed(1);
   const badge = $('statusBadge'), card = $('simCard'), banner = $('stallBanner'), note = $('aoaNote');
   let cls, txt, msg;
   if (a >= ALPHA_CRIT) {
